@@ -13,7 +13,10 @@ async def promedio_por_carrera():
             "foreignField": "_id",
             "as": "estudiante"
         }},
-        {"$unwind": "$estudiante"},
+        {"$unwind": {
+            "path": "$estudiante",
+            "preserveNullAndEmptyArrays": False
+        }},
         {"$group": {
             "_id": "$estudiante.carrera",
             "promedio": {"$avg": "$nota_final"},
@@ -27,8 +30,11 @@ async def promedio_por_carrera():
             "_id": 0
         }}
     ]
-    result = await matriculas_col.aggregate(pipeline).to_list(None)
-    return result
+    try:
+        result = await matriculas_col.aggregate(pipeline).to_list(None)
+        return result
+    except Exception as e:
+        return {"error": str(e)}
 
 # Consulta 2 — Top 5 estudiantes con mejor promedio
 @router.get("/top-estudiantes")
@@ -48,7 +54,10 @@ async def top_estudiantes():
             "foreignField": "_id",
             "as": "estudiante"
         }},
-        {"$unwind": "$estudiante"},
+        {"$unwind": {
+            "path": "$estudiante",
+            "preserveNullAndEmptyArrays": False
+        }},
         {"$project": {
             "nombre": "$estudiante.nombre",
             "carrera": "$estudiante.carrera",
@@ -57,14 +66,17 @@ async def top_estudiantes():
             "_id": 0
         }}
     ]
-    result = await matriculas_col.aggregate(pipeline).to_list(None)
-    return result
+    try:
+        result = await matriculas_col.aggregate(pipeline).to_list(None)
+        return result
+    except Exception as e:
+        return {"error": str(e)}
 
 # Consulta 3 — Cursos con más estudiantes en riesgo
 @router.get("/cursos-en-riesgo")
 async def cursos_en_riesgo():
     pipeline = [
-        {"$match": {"nota_final": {"$lt": 3.0, "$ne": None}}},
+        {"$match": {"nota_final": {"$lt": 3.0}}},
         {"$group": {
             "_id": {"curso": "$id_curso", "semestre": "$semestre"},
             "estudiantes_en_riesgo": {"$sum": 1}
@@ -76,7 +88,10 @@ async def cursos_en_riesgo():
             "foreignField": "_id",
             "as": "curso"
         }},
-        {"$unwind": "$curso"},
+        {"$unwind": {
+            "path": "$curso",
+            "preserveNullAndEmptyArrays": False
+        }},
         {"$project": {
             "curso": "$curso.nombre",
             "semestre": "$_id.semestre",
@@ -84,5 +99,8 @@ async def cursos_en_riesgo():
             "_id": 0
         }}
     ]
-    result = await matriculas_col.aggregate(pipeline).to_list(None)
-    return result
+    try:
+        result = await matriculas_col.aggregate(pipeline).to_list(None)
+        return result
+    except Exception as e:
+        return {"error": str(e)}

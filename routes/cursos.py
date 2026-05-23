@@ -1,9 +1,9 @@
 ﻿from fastapi import APIRouter, HTTPException
 from bson import ObjectId
-from database.connection import estudiantes_col
-from models.estudiante import Estudiante, EstudianteUpdate
+from database.connection import cursos_col
+from models.curso import Curso, CursoUpdate
 
-router = APIRouter(prefix="/estudiantes", tags=["Estudiantes"])
+router = APIRouter(prefix="/cursos", tags=["Cursos"])
 
 def parse(doc) -> dict:
     doc["id"] = str(doc["_id"])
@@ -13,29 +13,29 @@ def parse(doc) -> dict:
 @router.get("/")
 async def listar():
     result = []
-    async for doc in estudiantes_col.find():
+    async for doc in cursos_col.find():
         result.append(parse(doc))
     return result
 
 @router.get("/{id}")
 async def obtener(id: str):
-    doc = await estudiantes_col.find_one({"_id": ObjectId(id)})
+    doc = await cursos_col.find_one({"_id": ObjectId(id)})
     if not doc:
-        raise HTTPException(404, "Estudiante no encontrado")
+        raise HTTPException(404, "Curso no encontrado")
     return parse(doc)
 
 @router.post("/", status_code=201)
-async def crear(estudiante: Estudiante):
-    result = await estudiantes_col.insert_one(estudiante.dict())
+async def crear(curso: Curso):
+    result = await cursos_col.insert_one(curso.dict())
     return {"id": str(result.inserted_id)}
 
 @router.put("/{id}")
-async def actualizar(id: str, datos: EstudianteUpdate):
+async def actualizar(id: str, datos: CursoUpdate):
     update = {k: v for k, v in datos.dict().items() if v is not None}
-    await estudiantes_col.update_one({"_id": ObjectId(id)}, {"$set": update})
+    await cursos_col.update_one({"_id": ObjectId(id)}, {"$set": update})
     return {"mensaje": "Actualizado"}
 
 @router.delete("/{id}")
 async def eliminar(id: str):
-    await estudiantes_col.delete_one({"_id": ObjectId(id)})
+    await cursos_col.delete_one({"_id": ObjectId(id)})
     return {"mensaje": "Eliminado"}
